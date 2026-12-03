@@ -308,7 +308,9 @@ export function returnEmailKind(fields = {}) {
   const incorrectFilter = ["Wrong Filter Received", "Ordered Incorrect Filter"].some(reason => hasCaseAction(fields.Issue, reason));
   const returnLabelSent = [fields.Issue, fields.Resolution, fields["Action Taken"]].some(value => hasCaseAction(value, "Sent RL for return"));
   const notSatisfied = hasCaseAction(fields.Issue, "Not satisfied with the order");
-  return incorrectFilter && returnLabelSent && !notSatisfied ? "incorrectFilterLabel" : "";
+  if (!returnLabelSent) return "";
+  if (notSatisfied) return "dissatisfiedReturnLabel";
+  return incorrectFilter ? "incorrectFilterLabel" : "";
 }
 
 export function buildReturnEmail(fields = {}) {
@@ -317,6 +319,22 @@ export function buildReturnEmail(fields = {}) {
   const customerName = String(fields["Customer Name"] || "").trim() || "[Customer Name]";
   const photosReceived = hasCaseAction(fields["Action Taken"], "Photos Sent");
   const attachedInvoice = hasCaseAction(fields["Action Taken"], "Attached Invoice");
+  if (kind === "dissatisfiedReturnLabel") {
+    const tracking = String(fields["Tracking Number"] || "").trim() || "[Return Tracking Number]";
+    return [
+      `Hi ${customerName},`,
+      "",
+      "I understand the order did not meet your expectations. Please follow the instructions below to return your order.",
+      "",
+      `Please see the attached return label. For your reference, your return tracking number is ${tracking}.`,
+      "1. Pack the items securely, print the label, and attach it to the package.",
+      "2. Drop off the package at the nearest UPS Access Point at your convenience.",
+      "",
+      "Please remove any existing shipping labels from the box to avoid incorrect scans.",
+      "",
+      "Once our warehouse receives and reviews your return, we will proceed with the refund in accordance with our return policy."
+    ].join("\n");
+  }
   if (kind === "incorrectFilterLabel") {
     const tracking = String(fields["Tracking Number"] || "").trim() || "[Return Tracking Number]";
     const outcome = fields.returnOutcome === "Refund" ? "refund"
@@ -353,6 +371,7 @@ export function canCopyReturnEmail(fields = {}) {
   const kind = returnEmailKind(fields);
   if (!String(fields["Customer Name"] || "").trim()) return false;
   if (kind === "refundProcessed") return true;
+  if (kind === "dissatisfiedReturnLabel") return Boolean(String(fields["Tracking Number"] || "").trim());
   return kind === "incorrectFilterLabel"
     && ["Refund", "Replacement"].includes(fields.returnOutcome)
     && Boolean(String(fields["Tracking Number"] || "").trim());
@@ -454,6 +473,8 @@ export function missingCaseEmailFields(kind, fields = {}, fraudCustomerName = ""
     if (type === "incorrectFilterLabel") {
       if (!["Refund", "Replacement"].includes(fields.returnOutcome)) missing.push("Return Outcome: Refund or Replacement");
       if (!filled("Tracking Number")) missing.push("Return Tracking Number");
+    } else if (type === "dissatisfiedReturnLabel" && !filled("Tracking Number")) {
+      missing.push("Return Tracking Number");
     }
   } else if (kind === "warranty") {
     if (!filled("Customer Name")) missing.push("Customer Name");
@@ -486,9 +507,11 @@ export function smartCaseWorkflow(fields = {}) {
     const kind = returnEmailKind(fields);
     if (kind === "incorrectFilterLabel")
       return { stage: "Incorrect filter · return label sent", next: "Choose Refund or Replacement and enter the return tracking number to complete the customer email." };
+    if (kind === "dissatisfiedReturnLabel")
+      return { stage: "Not satisfied · return label sent", next: "Enter the customer name and return tracking number to complete the return instructions email." };
     if (kind === "refundProcessed")
       return { stage: "Warehouse return · refund processed", next: "The refund confirmation is ready to personalize. Select Attached Invoice only if it was included." };
-    return { stage: "Return / Refund", next: "For an incorrect filter, select Wrong Filter Received or Ordered Incorrect Filter, then Sent RL for return. Not Satisfied remains notes-only." };
+    return { stage: "Return / Refund", next: "Select Not satisfied with the order, Wrong Filter Received or Ordered Incorrect Filter, then Sent RL for return to prepare the appropriate return instructions." };
   }
   if (type === "Warranty Replacement") {
     const processed = ["Processed replacement", "Processed advance replacement"].some(action => hasCaseAction(fields.Resolution, action));
