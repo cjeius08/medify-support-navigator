@@ -148,7 +148,7 @@ describe("WorkDesk helpers", () => {
     expect(preview).toContain("[Return Tracking Number]");
     expect(preview).toContain("[refund or replacement]");
     expect(canCopyReturnEmail(fields)).toBe(false);
-    for (const issue of ["Wrong Filter Received", "Sent RL for return", "Not satisfied with the order", "Return / Refund\nSent RL for return"]) {
+    for (const issue of ["Wrong Filter Received", "Not satisfied with the order", "Return / Refund"]) {
       const other = { caseType: "Return / Refund", Issue: issue };
       expect(returnEmailKind(other)).toBe("");
       expect(buildReturnEmail(other)).toBe("");
@@ -157,6 +157,19 @@ describe("WorkDesk helpers", () => {
     expect(buildReturnEmail({ ...fields, caseType: "General Inquiry" })).toBe("");
     expect(caseQuickOptions("Return / Refund").issues).toContain("Not satisfied with the order");
     expect(caseQuickOptions("Return / Refund").actions).toEqual(["Photos Sent", "Attached Invoice"]);
+  });
+
+  it("opens Smart Email for any return label selection, regardless of issue or incomplete saved refund template", () => {
+    const base = { caseType: "Return / Refund", "Customer Name": "Test", "Tracking Number": "1ZTEST" };
+    for (const issue of ["Sent RL for return", "Return / Refund\nSent RL for return", "Custom issue\nSent RL for return"]) {
+      const fields = { ...base, Issue: issue };
+      expect(returnEmailKind(fields)).toBe("generalReturnLabel");
+      expect(buildReturnEmail(fields)).toContain("tracking number is 1ZTEST");
+      expect(canCopyReturnEmail(fields)).toBe(true);
+    }
+    expect(returnEmailKind({ ...base, Issue: "Sent RL for return", returnEmailTemplate: "refundProcessed" })).toBe("generalReturnLabel");
+    expect(returnEmailKind({ ...base, Issue: "Custom issue", Resolution: "Sent RL for return" })).toBe("generalReturnLabel");
+    expect(returnEmailKind({ ...base, Issue: "Custom issue" })).toBe("");
   });
 
   it("generates dissatisfied return instructions after the return label is sent, without claiming a processed refund", () => {
