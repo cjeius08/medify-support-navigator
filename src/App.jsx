@@ -438,7 +438,7 @@ function SmartCaseCard({ general, setGeneral, order, setOrder, text, copy, fold,
       </div>}
       <SmartCaseEntryField key={`${caseType}:${general.selectedTemplate || ""}:issue`} label="Issue" value={general.Issue || ""} onChange={(value) => update("Issue", value)} snippets={snippets.issues} placeholder="Describe this case…"/>
       {isHighRiskFlagged && <label className="span-all">Fraud Status<select value={FRAUD_REVIEW_STATUSES.includes(general.fraudReviewStatus) ? general.fraudReviewStatus : "Under Review"} onChange={(event) => update("fraudReviewStatus", event.target.value)}>{FRAUD_REVIEW_STATUSES.map(status => <option key={status} value={status}>{status}</option>)}</select></label>}
-      {isReturn && isIncorrectFilter && <label className="span-all">Return Outcome<select value={["Refund", "Replacement"].includes(general.returnOutcome) ? general.returnOutcome : ""} onChange={(event) => update("returnOutcome", event.target.value)}><option value="">Select Refund or Replacement…</option><option>Refund</option><option>Replacement</option></select></label>}
+      {isReturn && isIncorrectFilter && returnEmailType !== "dissatisfiedReturnLabel" && <label className="span-all">Return Outcome<select value={["Refund", "Replacement"].includes(general.returnOutcome) ? general.returnOutcome : ""} onChange={(event) => update("returnOutcome", event.target.value)}><option value="">Select Refund or Replacement…</option><option>Refund</option><option>Replacement</option></select></label>}
       {isReturn && (isIncorrectFilter || returnEmailType === "refundProcessed") && <>
         <SmartCaseEntryField key={`${caseType}:${general.selectedTemplate || ""}:return-action`} label="Action Taken" value={general["Action Taken"] || ""} onChange={(value) => update("Action Taken", value)} snippets={returnEmailType === "refundProcessed" ? ["Attached Invoice", "Photos Sent"] : ["Photos Sent"]} rows={2} placeholder="Record only completed steps…"/>
       </>}
@@ -480,10 +480,10 @@ function SmartCaseCard({ general, setGeneral, order, setOrder, text, copy, fold,
       <small>Customer name is required. Replacement emails also require a processed replacement and its new order number; never state a replacement or priority request that was not completed. Chat templates are pending for a later update.</small>
     </section>}
     {isReturn && returnEmailType && <section className="fraud-email-panel return-email-panel" aria-label="Return/refund email generator">
-      <h3>{returnEmailType === "incorrectFilterLabel" ? "Incorrect Filter – Return Label Email" : "Order Returned – Refund Processed Email"}</h3>
+      <h3>{returnEmailType === "incorrectFilterLabel" ? "Incorrect Filter – Return Label Email" : returnEmailType === "dissatisfiedReturnLabel" ? "Not Satisfied – Return Label Email" : returnEmailType === "generalReturnLabel" ? "Return Label Email" : "Order Returned – Refund Processed Email"}</h3>
       <p>{returnEmailType === "incorrectFilterLabel"
         ? "This template is generated after Wrong Filter Received or Ordered Incorrect Filter and Sent RL for return are selected. Choose Refund or Replacement and enter the return tracking number."
-        : "Refund confirmation is available when the selected template confirms both warehouse receipt and a processed refund. Include the invoice sentence only if you actually attached the invoice."}</p>
+        : returnEmailType === "dissatisfiedReturnLabel" ? "Return instructions for a customer who is not satisfied with their order. Enter the customer name and return tracking number." : returnEmailType === "generalReturnLabel" ? "Return label selected. Enter the customer name and tracking number to complete the email." : "Refund confirmation is available when the selected template confirms both warehouse receipt and a processed refund. Include the invoice sentence only if you actually attached the invoice."}</p>
       <label>Customer Name<input value={general["Customer Name"] || ""} onChange={(event) => update("Customer Name", event.target.value)} placeholder="Customer first name" autoComplete="off"/></label>
       <label>Generated Return / Refund Email<textarea rows="15" value={returnEmail} onChange={(event) => setEditedReturnEmail(event.target.value)} spellCheck="true"/></label>
       <EmailCopyChecklist label="Return / Refund Email" missing={missingCaseEmailFields("return", general)}/>
@@ -491,7 +491,7 @@ function SmartCaseCard({ general, setGeneral, order, setOrder, text, copy, fold,
         <button type="button" className="primary-button" disabled={!returnEmailCopyReady} onClick={() => copy("Return / Refund Email", returnEmail, false)}><Icon name="copy"/>Copy Return/Refund Email</button>
         <button type="button" className="secondary-button" onClick={() => setEditedReturnEmail(null)}>Restore Return Template</button>
       </div>
-      <small>Enter the customer name to enable Copy Email. For return labels, choose Refund or Replacement and enter a tracking number. Confirm that the label, refund, photos, or invoice were actually sent or processed before copying. Copy Email does not send the message.</small>
+      <small>Enter the customer name to enable Copy Email. For return labels, enter the tracking number. Incorrect-filter returns also require Refund or Replacement. Confirm that the label, refund, photos, or invoice were actually sent or processed before copying. Copy Email does not send the message.</small>
     </section>}
     {isWarranty && <section className="fraud-email-panel warranty-reply-panel" aria-label="Warranty reply generator">
       <h3>Warranty Replacement Reply Generator</h3>
