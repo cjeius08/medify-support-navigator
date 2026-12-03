@@ -913,6 +913,21 @@ describe("preserved workspace workflows", () => {
     expect(smart.getByLabelText("Issue").value).toBe("Ordered Incorrect Filter");
   });
 
+  it("shows Smart Email immediately on Sent RL alone and retains it as other issues change", async () => {
+    await openApp();
+    const smart = tool("Smart Case Notes");
+    change("Case Type", "Return / Refund", smart);
+    click("Sent RL for return", smart);
+    expect(smart.getByLabelText("Generated Return / Refund Email")).toBeTruthy();
+    expect(smart.getByText("Return Label Email", { exact: true })).toBeTruthy();
+    click("Return / Refund", smart);
+    expect(smart.getByLabelText("Generated Return / Refund Email")).toBeTruthy();
+    click("Not satisfied with the order", smart);
+    expect(smart.getByLabelText("Generated Return / Refund Email")).toBeTruthy();
+    click("Sent RL for return", smart);
+    expect(smart.queryByLabelText("Generated Return / Refund Email")).toBeNull();
+  });
+
   it("generates the dissatisfied return label email for the reported Smart Case selections", async () => {
     await openApp();
     const smart = tool("Smart Case Notes");
