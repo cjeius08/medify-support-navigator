@@ -19,7 +19,7 @@ describe("WorkDesk helpers", () => {
     expect(smartCaseWorkflow({ caseType: "UPS Damaged Claim", "Action Taken": "Photos requested\nPhotos Sent" }).stage).toBe("Photos received");
     expect(smartCaseWorkflow({ caseType: "UPS Lost Claim" }).stage).toBe("UPS lost claim");
     expect(smartCaseWorkflow({ caseType: "UPS Lost Claim", "Claim Status": "Claim Issued" }).stage).toBe("Claim Issued selected");
-    expect(smartCaseWorkflow({ caseType: "Return / Refund", Issue: "Not satisfied with the order" }).next).toContain("notes-only");
+    expect(smartCaseWorkflow({ caseType: "Return / Refund", Issue: "Not satisfied with the order" }).next).toContain("Sent RL for return");
     expect(smartCaseWorkflow({ caseType: "Return / Refund", Issue: "Wrong Filter Received\nSent RL for return" }).stage).toContain("return label sent");
     expect(smartCaseWorkflow({ caseType: "Return / Refund", Resolution: "Returned to the warehouse\nProcessed refund", returnEmailTemplate: "refundProcessed" }).stage).toContain("refund processed");
     expect(smartCaseWorkflow({ caseType: "Warranty Replacement", Resolution: "Processed replacement" }).stage).toBe("Warranty replacement processed");
@@ -148,15 +148,33 @@ describe("WorkDesk helpers", () => {
     expect(preview).toContain("[Return Tracking Number]");
     expect(preview).toContain("[refund or replacement]");
     expect(canCopyReturnEmail(fields)).toBe(false);
-    for (const issue of ["Wrong Filter Received", "Sent RL for return", "Not satisfied with the order\nSent RL for return", "Return / Refund\nSent RL for return"]) {
+    for (const issue of ["Wrong Filter Received", "Sent RL for return", "Not satisfied with the order", "Return / Refund\nSent RL for return"]) {
       const other = { caseType: "Return / Refund", Issue: issue };
       expect(returnEmailKind(other)).toBe("");
       expect(buildReturnEmail(other)).toBe("");
     }
-    expect(buildReturnEmail({ ...fields, Issue: fields.Issue + "\nNot satisfied with the order" })).toBe("");
+    expect(returnEmailKind({ ...fields, Issue: fields.Issue + "\nNot satisfied with the order" })).toBe("dissatisfiedReturnLabel");
     expect(buildReturnEmail({ ...fields, caseType: "General Inquiry" })).toBe("");
     expect(caseQuickOptions("Return / Refund").issues).toContain("Not satisfied with the order");
     expect(caseQuickOptions("Return / Refund").actions).toEqual(["Photos Sent", "Attached Invoice"]);
+  });
+
+  it("generates dissatisfied return instructions after the return label is sent, without claiming a processed refund", () => {
+    const fields = { caseType: "Return / Refund", Issue: "Sent RL for return\nNot satisfied with the order\nReturn / Refund", Resolution: "Return instructions provided", SKU: "MA-40-W2-V3.0, MA-40E-1" };
+    expect(returnEmailKind(fields)).toBe("dissatisfiedReturnLabel");
+    expect(buildReturnEmail(fields)).toContain("[Return Tracking Number]");
+    expect(missingCaseEmailFields("return", fields)).toEqual(["Customer Name", "Return Tracking Number"]);
+    expect(canCopyReturnEmail(fields)).toBe(false);
+    const ready = { ...fields, "Customer Name": "Kim", "Tracking Number": "1Z-RETURN-TEST" };
+    expect(canCopyReturnEmail(ready)).toBe(true);
+    expect(missingCaseEmailFields("return", ready)).toEqual([]);
+    const email = buildReturnEmail(ready);
+    expect(email).toContain("Hi Kim,");
+    expect(email).toContain("tracking number is 1Z-RETURN-TEST");
+    expect(email).toContain("receives and reviews your return");
+    expect(email).not.toContain("prepaid");
+    expect(email).not.toContain("processed your refund");
+    expect(returnEmailKind({ ...fields, Issue: "Not satisfied with the order" })).toBe("");
   });
 
   it("generates return label email for Ordered Incorrect Filter only after Sent RL for return", () => {
@@ -180,7 +198,7 @@ describe("WorkDesk helpers", () => {
     expect(buildSmartCaseNote(ready, "JA")).toContain("Return Outcome: Refund");
     const replacement = { ...ready, returnOutcome: "Replacement" };
     expect(buildReturnEmail(replacement)).toContain("process your replacement promptly");
-    expect(returnEmailKind({ ...sent, Issue: "Ordered Incorrect Filter\nNot satisfied with the order\nSent RL for return" })).toBe("");
+    expect(returnEmailKind({ ...sent, Issue: "Ordered Incorrect Filter\nNot satisfied with the order\nSent RL for return" })).toBe("dissatisfiedReturnLabel");
     expect(returnEmailKind({ ...sent, Issue: "Ordered Incorrect Filter\nReturn / Refund" })).toBe("");
     expect(returnEmailKind({ ...sent, caseType: "General Inquiry" })).toBe("");
     // Existing wrong-filter trigger continues to work.
