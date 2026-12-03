@@ -303,14 +303,14 @@ export function returnEmailKind(fields = {}) {
   if (fields.returnEmailTemplate === "refundProcessed") {
     const received = hasCaseAction(fields.Resolution, "Returned to the warehouse");
     const refunded = hasCaseAction(fields.Resolution, "Processed refund");
-    return received && refunded ? "refundProcessed" : "";
+    if (received && refunded) return "refundProcessed";
   }
   const incorrectFilter = ["Wrong Filter Received", "Ordered Incorrect Filter"].some(reason => hasCaseAction(fields.Issue, reason));
   const returnLabelSent = [fields.Issue, fields.Resolution, fields["Action Taken"]].some(value => hasCaseAction(value, "Sent RL for return"));
   const notSatisfied = hasCaseAction(fields.Issue, "Not satisfied with the order");
   if (!returnLabelSent) return "";
   if (notSatisfied) return "dissatisfiedReturnLabel";
-  return incorrectFilter ? "incorrectFilterLabel" : "";
+  return incorrectFilter ? "incorrectFilterLabel" : "generalReturnLabel";
 }
 
 export function buildReturnEmail(fields = {}) {
@@ -319,12 +319,12 @@ export function buildReturnEmail(fields = {}) {
   const customerName = String(fields["Customer Name"] || "").trim() || "[Customer Name]";
   const photosReceived = hasCaseAction(fields["Action Taken"], "Photos Sent");
   const attachedInvoice = hasCaseAction(fields["Action Taken"], "Attached Invoice");
-  if (kind === "dissatisfiedReturnLabel") {
+  if (kind === "dissatisfiedReturnLabel" || kind === "generalReturnLabel") {
     const tracking = String(fields["Tracking Number"] || "").trim() || "[Return Tracking Number]";
     return [
       `Hi ${customerName},`,
       "",
-      "I understand the order did not meet your expectations. Please follow the instructions below to return your order.",
+      kind === "dissatisfiedReturnLabel" ? "I understand the order did not meet your expectations. Please follow the instructions below to return your order." : "Please follow the instructions below to return your order.",
       "",
       `Please see the attached return label. For your reference, your return tracking number is ${tracking}.`,
       "1. Pack the items securely, print the label, and attach it to the package.",
@@ -332,7 +332,7 @@ export function buildReturnEmail(fields = {}) {
       "",
       "Please remove any existing shipping labels from the box to avoid incorrect scans.",
       "",
-      "Once our warehouse receives and reviews your return, we will proceed with the refund in accordance with our return policy."
+      "Once our warehouse receives and reviews your return, we will proceed with the applicable resolution in accordance with our return policy."
     ].join("\n");
   }
   if (kind === "incorrectFilterLabel") {
@@ -371,7 +371,7 @@ export function canCopyReturnEmail(fields = {}) {
   const kind = returnEmailKind(fields);
   if (!String(fields["Customer Name"] || "").trim()) return false;
   if (kind === "refundProcessed") return true;
-  if (kind === "dissatisfiedReturnLabel") return Boolean(String(fields["Tracking Number"] || "").trim());
+  if (kind === "dissatisfiedReturnLabel" || kind === "generalReturnLabel") return Boolean(String(fields["Tracking Number"] || "").trim());
   return kind === "incorrectFilterLabel"
     && ["Refund", "Replacement"].includes(fields.returnOutcome)
     && Boolean(String(fields["Tracking Number"] || "").trim());
@@ -473,7 +473,7 @@ export function missingCaseEmailFields(kind, fields = {}, fraudCustomerName = ""
     if (type === "incorrectFilterLabel") {
       if (!["Refund", "Replacement"].includes(fields.returnOutcome)) missing.push("Return Outcome: Refund or Replacement");
       if (!filled("Tracking Number")) missing.push("Return Tracking Number");
-    } else if (type === "dissatisfiedReturnLabel" && !filled("Tracking Number")) {
+    } else if (["dissatisfiedReturnLabel", "generalReturnLabel"].includes(type) && !filled("Tracking Number")) {
       missing.push("Return Tracking Number");
     }
   } else if (kind === "warranty") {
@@ -509,9 +509,11 @@ export function smartCaseWorkflow(fields = {}) {
       return { stage: "Incorrect filter · return label sent", next: "Choose Refund or Replacement and enter the return tracking number to complete the customer email." };
     if (kind === "dissatisfiedReturnLabel")
       return { stage: "Not satisfied · return label sent", next: "Enter the customer name and return tracking number to complete the return instructions email." };
+    if (kind === "generalReturnLabel")
+      return { stage: "Return label sent", next: "Enter the customer name and return tracking number to complete the return instructions email." };
     if (kind === "refundProcessed")
       return { stage: "Warehouse return · refund processed", next: "The refund confirmation is ready to personalize. Select Attached Invoice only if it was included." };
-    return { stage: "Return / Refund", next: "Select Not satisfied with the order, Wrong Filter Received or Ordered Incorrect Filter, then Sent RL for return to prepare the appropriate return instructions." };
+    return { stage: "Return / Refund", next: "Select Sent RL for return to prepare the return instructions, regardless of the other selected issues." };
   }
   if (type === "Warranty Replacement") {
     const processed = ["Processed replacement", "Processed advance replacement"].some(action => hasCaseAction(fields.Resolution, action));
