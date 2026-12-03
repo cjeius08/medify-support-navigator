@@ -574,7 +574,7 @@ describe("preserved workspace workflows", () => {
     await openApp(); const smart = tool("Smart Case Notes");
     change("Case Type", "Return / Refund", smart);
     click("Not satisfied with the order", smart);
-    expect(smart.getByLabelText("Smart Case workflow guidance").textContent).toContain("Not Satisfied remains notes-only");
+    expect(smart.getByLabelText("Smart Case workflow guidance").textContent).toContain("Sent RL for return");
     expect(smart.queryByLabelText("Return/refund email generator")).toBeNull();
     click("Not satisfied with the order", smart);
     click("Wrong Filter Received", smart);
@@ -913,13 +913,38 @@ describe("preserved workspace workflows", () => {
     expect(smart.getByLabelText("Issue").value).toBe("Ordered Incorrect Filter");
   });
 
+  it("generates the dissatisfied return label email for the reported Smart Case selections", async () => {
+    await openApp();
+    const smart = tool("Smart Case Notes");
+    change("Case Type", "Return / Refund", smart);
+    click("Sent RL for return", smart);
+    click("Not satisfied with the order", smart);
+    click("Return / Refund", smart);
+    click("Return instructions provided", smart);
+    const email = () => smart.getByLabelText("Generated Return / Refund Email").value;
+    const copyEmail = () => smart.getByRole("button", { name: "Copy Return/Refund Email" });
+    expect(smart.getByText("Not Satisfied – Return Label Email")).toBeTruthy();
+    expect(smart.queryByLabelText("Return Outcome")).toBeNull();
+    expect(copyEmail().disabled).toBe(true);
+    change("Tracking Number", "1Z-RETURN-TEST", smart);
+    expect(copyEmail().disabled).toBe(true);
+    change("Customer Name", "Kim", smart);
+    expect(email()).toContain("tracking number is 1Z-RETURN-TEST");
+    expect(email()).toContain("receives and reviews your return");
+    expect(copyEmail().disabled).toBe(false);
+    click("Copy Return/Refund Email", smart);
+    await waitFor(() => expect(copyText.mock.calls.at(-1)[0]).toContain("Hi Kim,"));
+    click("Sent RL for return", smart);
+    expect(smart.queryByLabelText("Return/refund email generator")).toBeNull();
+  });
+
   it("generates incorrect-filter return label instructions only after Sent RL for return", async () => {
     await openApp();
     const smart = tool("Smart Case Notes");
     change("Case Type", "Return / Refund", smart);
     click("Not satisfied with the order", smart);
     click("Sent RL for return", smart);
-    expect(smart.queryByLabelText("Return/refund email generator")).toBeNull();
+    expect(smart.getByLabelText("Return/refund email generator")).toBeTruthy();
     change("Issue", "Wrong Filter Received", smart);
     expect(smart.queryByLabelText("Return/refund email generator")).toBeNull();
     expect(smart.getByLabelText("Return Outcome")).toBeTruthy();
