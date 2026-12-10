@@ -105,7 +105,7 @@ export const GENERAL_RESOLUTION_SNIPPETS = [...RESOLUTION_SNIPPETS, "Order Cance
 export const FRAUD_REVIEW_STATUSES = ["Under Review", "Passed", "Failed"];
 
 export const CASE_TYPES = [
-  "General Inquiry", "Warranty Replacement", "Free Order", "Reprocessed Order",
+  "General Inquiry", "Warranty Replacement", "Replacement", "Free Order", "Reprocessed Order",
   "UPS Lost Claim", "UPS Damaged Claim", "Return / Refund",
   "Fraud / High Risk", "Flagged for Fraud Review", "Subscription / Filter Club", "Amazon Order"
 ];
@@ -122,6 +122,10 @@ const CASE_SNIPPETS = {
     issues: ["Noise Issue", "Power Issue", "LED Issue", "Fan Issue", "Damaged / Defective Filter", "Warranty Replacement"],
     resolutions: ["Processed replacement", "Processed advance replacement", "Photos requested"],
     actions: ["Video received", "Troubleshooting completed", "Address updated", "Priority fulfillment requested"]
+  },
+  "Replacement": {
+    issues: ["Returned to sender", "Lost", "Damaged", "Wrong Filter Received", "Missing Item", "Replacement request"],
+    resolutions: ["Processed replacement", "Processed advance replacement", "Replacement pending", "Customer advised"]
   },
   "Free Order": {
     issues: ["PR/Influencer Request", "Sample Request", "Goodwill / Donation", "Service Failure or Inconvenience"],

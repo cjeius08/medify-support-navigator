@@ -143,6 +143,24 @@ describe("preserved workspace workflows", () => {
   });
 
 
+  it("supports a standalone Replacement case with appropriate issue and resolution options", async () => {
+    await openApp();
+    const smart = tool("Smart Case Notes");
+    change("Case Type", "Replacement", smart);
+    expect(smart.getByLabelText("Case Type").value).toBe("Replacement");
+    expect(smart.getByLabelText("Issue").value).toBe("");
+    expect(smart.getByLabelText("Resolution").value).toBe("");
+    click("Returned to sender", smart);
+    click("Processed replacement", smart);
+    click("Copy Note", smart);
+    await waitFor(() => expect(copyText.mock.calls.at(-1)[0]).toContain("Case Type: Replacement"));
+    expect(copyText.mock.calls.at(-1)[0]).toContain("Issue: Returned to sender");
+    expect(copyText.mock.calls.at(-1)[0]).toContain("Resolution: Processed replacement");
+    expect(smart.queryByLabelText("Generated Return / Refund Email")).toBeNull();
+    change("Case Type", "Warranty Replacement", smart);
+    expect(smart.getByLabelText("Case Type").value).toBe("Warranty Replacement");
+  });
+
   it("selects RTSed as a Return / Refund template without assuming a completed return or refund", async () => {
     await openApp();
     const smart = tool("Smart Case Notes");
