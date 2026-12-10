@@ -143,6 +143,26 @@ describe("preserved workspace workflows", () => {
   });
 
 
+  it("selects RTSed as a Return / Refund template without assuming a completed return or refund", async () => {
+    await openApp();
+    const smart = tool("Smart Case Notes");
+    change("Saved template", "RTSed", smart);
+    expect(smart.getByLabelText("Saved template").value).toBe("RTSed");
+    expect(smart.getByLabelText("Case Type").value).toBe("Return / Refund");
+    expect(smart.getByLabelText("Issue").value).toBe("Returned to sender");
+    expect(smart.getByLabelText("Resolution").value).toBe("");
+    expect(smart.queryByLabelText("Generated Return / Refund Email")).toBeNull();
+    click("Copy Note", smart);
+    await waitFor(() => expect(copyText.mock.calls.at(-1)[0]).toContain("Issue: Returned to sender"));
+    expect(copyText.mock.calls.at(-1)[0]).not.toContain("Processed refund");
+    click("Returned to sender", smart);
+    expect(smart.getByLabelText("Issue").value).toBe("");
+    click("Returned to sender", smart);
+    expect(smart.getByLabelText("Issue").value).toBe("Returned to sender");
+    click("Sent RL for return", smart);
+    expect(smart.getByLabelText("Generated Return / Refund Email")).toBeTruthy();
+  });
+
   it("shows Smart Case quick actions first and keeps manual edits available without duplicating entry fields", async () => {
     await openApp();
     const smart = tool("Smart Case Notes");
