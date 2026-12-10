@@ -140,7 +140,7 @@ const CASE_SNIPPETS = {
     actions: ["Filed UPS Damaged Claim", "Claim Under Review", "Claim Approved for Payment", "Disputed Claim", "Photos requested", "Photos Sent", "Priority fulfillment requested"]
   },
   "Return / Refund": {
-    issues: ["Not satisfied with the order", "Wrong Filter Received", "Ordered Incorrect Filter", "Return / Refund", "Sent RL for return"],
+    issues: ["Not satisfied with the order", "Wrong Filter Received", "Ordered Incorrect Filter", "Return / Refund", "Sent RL for return", "Returned to sender"],
     resolutions: ["Returned to the warehouse", "Processed refund", "Return instructions provided"],
     actions: ["Photos Sent", "Attached Invoice"]
   },
@@ -545,6 +545,7 @@ export const EMAIL_TEMPLATES = {
   "UPS Lost": { Issue: "Lost", Resolution: "", "Claim Status": "", customerResolution: "" },
   "UPS Damaged": { Issue: "Damaged", Resolution: "", "Claim Status": "", customerResolution: "" },
   "Return / Refund": { Issue: "Return / Refund", Resolution: "" },
+  "RTSed": { Issue: "Returned to sender", Resolution: "" },
   "Order Returned – Processed Refund": { Issue: "Order Returned", Resolution: "Returned to the warehouse\nProcessed refund", returnOutcome: "Refund", returnEmailTemplate: "refundProcessed" },
   "Delivered — Not Received": { Issue: "Delivered — Not Received", Resolution: "" },
   "Warranty Photo Request": { Issue: "Warranty photo request", Resolution: "Photos requested for warranty review." },
