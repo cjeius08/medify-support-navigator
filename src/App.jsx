@@ -304,13 +304,13 @@ function SmartCaseCard({ general, setGeneral, order, setOrder, text, copy, fold,
   const fraudOrderNumbers = general["Order ID"] || "";
   const fraudEmailBody = editedEmail ?? buildFraudEmail(fraudEmailType, fraudCustomerName, fraudOrderNumbers);
   const canCopyEmail = Boolean(fraudCustomerName.trim() && parseFraudOrderNumbers(fraudOrderNumbers).length);
-  const hasPreviousOrderDraft = ["Order ID", "Order Date", "SKU", "Issue", "Resolution"].some(key => String(order[key] || "").trim());
+  const hasPreviousOrderDraft = ["Order ID", "Order Date", "SKU", "Quantity", "Issue", "Resolution"].some(key => String(order[key] || "").trim());
   const restorePreviousOrderDraft = () => {
     const savedType = Object.entries(CASE_CODE_CATEGORIES).find(([, category]) => category === order.category)?.[0]
       || (order.category === "UPS" ? (order.reason?.includes("Damaged") ? "UPS Damaged Claim" : "UPS Lost Claim") : "General Inquiry");
     setGeneral({
       ...BLANK_CASE,
-      ...Object.fromEntries(["Order ID", "Order Date", "SKU", "Issue", "Resolution"].map(key => [key, order[key] || ""])),
+      ...Object.fromEntries(["Order ID", "Order Date", "SKU", "Quantity", "Issue", "Resolution"].map(key => [key, order[key] || ""])),
       caseType: savedType
     });
     setFraudEmailType("");
@@ -424,8 +424,14 @@ function SmartCaseCard({ general, setGeneral, order, setOrder, text, copy, fold,
         <label>Order Date<input value={general["Order Date"] || ""} onChange={(event) => update("Order Date", event.target.value)} placeholder="Enter order date"/></label>
         <label className="span-all">Status<select value={FRAUD_REVIEW_STATUSES.includes(general.fraudReviewStatus) ? general.fraudReviewStatus : "Under Review"} onChange={(event) => update("fraudReviewStatus", event.target.value)}>{FRAUD_REVIEW_STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}</select></label>
       </> : <>
-      {!fraudEmailType && <label>Order ID<input value={general["Order ID"] || ""} onChange={(event) => update("Order ID", event.target.value)}/></label>}
-      <SkuPicker label="SKU" value={general.SKU || ""} onChange={(value) => update("SKU", value)} skus={MASTER_SKUS}/>
+      {!fraudEmailType && <label style={{ alignSelf: "start" }}>Order ID<input value={general["Order ID"] || ""} onChange={(event) => update("Order ID", event.target.value)}/></label>}
+      <div className="stack-fields unpadded">
+        <SkuPicker label="SKU" value={general.SKU || ""} onChange={(value) => update("SKU", value)} skus={MASTER_SKUS}/>
+        <label>Quantity<input type="number" min="1" step="1" inputMode="numeric" placeholder="Optional total quantity" value={general.Quantity || ""} onChange={(event) => {
+          const value = event.target.value;
+          if (value === "" || (/^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value)))) update("Quantity", value);
+        }}/></label>
+      </div>
       <SmartCaseExtraFields key={`${caseType}:${general.selectedTemplate || ""}:extras`} orderDate={general["Order Date"] || ""} claimNumber={general["Claim Number"] || ""} isUps={isUps} onChange={update}/>
       {isUpsLost && <label className="span-all">UPS Lost Subcategory (optional)<select value={UPS_LOST_SUBCATEGORIES.includes(general.upsLostSubcategory) ? general.upsLostSubcategory : ""} onChange={(event) => update("upsLostSubcategory", event.target.value)}><option value="">No subcategory selected</option>{UPS_LOST_SUBCATEGORIES.map((subcategory) => <option key={subcategory} value={subcategory}>{subcategory}</option>)}</select></label>}
       {isUps && <div className="span-all smart-case-outcome">

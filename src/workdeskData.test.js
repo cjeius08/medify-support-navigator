@@ -441,6 +441,15 @@ describe("WorkDesk helpers", () => {
     expect(caseQuickOptions("Fraud / High Risk").issues).toEqual(["Flagged for Fraud", "Repeated fraudulent order"]);
   });
 
+  it("includes an optional positive whole-number quantity immediately after the SKU", () => {
+    const fields = { caseType: "Return / Refund", SKU: "MA-50R-1", Issue: "Return requested" };
+    expect(buildSmartCaseNote({ ...fields, Quantity: "3" }, "JA")).toContain("SKU: MA-50R-1\nQuantity: 3\nIssue: Return requested");
+    for (const quantity of ["", "0", "-1", "1.5", "abc", undefined]) {
+      expect(buildSmartCaseNote({ ...fields, Quantity: quantity }, "JA")).not.toContain("Quantity:");
+    }
+    expect(buildSmartCaseNote({ ...fields, caseType: "Flagged for Fraud Review", Quantity: "3" }, "JA")).not.toContain("Quantity:");
+  });
+
   it("builds clear UPS claim notes with independent customer resolution, claim status and existing code", () => {
     const note = buildSmartCaseNote({
       caseType: "UPS Lost Claim", "Order ID": "QA-UPS", "Order Date": "", SKU: "MA-50-W1",

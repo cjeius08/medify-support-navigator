@@ -542,6 +542,24 @@ describe("preserved workspace workflows", () => {
     await waitFor(() => expect(copyText.mock.calls.at(-1)[0]).toBe("Filter Club Subscription\nFilter(s):\nMA-50R-2 x2 (Converted)\nMA-15R-1 x1 (Unchanged)\nReason: Variant Error\nOriginal Variant ID#:\nMA-50R-1: 43720696922179\nNew Variant ID#:\nMA-50R-2: 43720696987715\nMA-15R-1: 43720703475779\nAdditional Notes:\nConverted MA-50R-1 x1 to MA-50R-2 x2\nJA"));
   });
 
+  it("copies and saves Smart Case quantity beneath SKU, and clears it on reset", async () => {
+    await openApp();
+    const smart = tool("Smart Case Notes");
+    change("SKU", "MA-112", smart); click("Select MA-112-B1", smart);
+    expect(smart.getByLabelText("Quantity").value).toBe("");
+    change("Quantity", "3", smart);
+    expect(smart.getByLabelText("Quantity").value).toBe("3");
+    change("Quantity", "-1", smart);
+    expect(smart.getByLabelText("Quantity").value).toBe("3");
+    expect(JSON.parse(localStorage.getItem("medify-workdesk-general-draft")).Quantity).toBe("3");
+    click("Copy Note", smart);
+    await waitFor(() => expect(copyText.mock.calls.at(-1)[0]).toContain("SKU: MA-112-B1\nQuantity: 3\nIssue:"));
+    click("Reset", smart);
+    expect(smart.getByLabelText("Quantity").value).toBe("");
+    click("Copy Note", smart);
+    await waitFor(() => expect(copyText.mock.calls.at(-1)[0]).not.toContain("Quantity:"));
+  });
+
   it("uses one Smart Case Notes card for SKU, replacement code and specific quick inserts", async () => {
     await openApp();
     expect(tool("Call Notes").getByLabelText("Call Notes actions").className).toContain("call-notes-actions");

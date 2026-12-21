@@ -3,7 +3,7 @@ export const CALL_FIELDS = [
   "Reason for Calling", "ACTION TAKEN", "Offered FC/Cross Sell", "AC Call ID"
 ];
 
-export const CASE_FIELDS = ["Order ID", "Order Date", "SKU", "Issue", "Resolution"];
+export const CASE_FIELDS = ["Order ID", "Order Date", "SKU", "Quantity", "Issue", "Resolution"];
 
 export const BLANK_CALL = Object.fromEntries(CALL_FIELDS.map((field) => [field, ""]));
 export const BLANK_CASE = Object.fromEntries(CASE_FIELDS.map((field) => [field, ""]));
@@ -188,6 +188,8 @@ export function buildSmartCaseNote(fields = {}, agentInitials, orderCode = null)
       agentInitials || "Not provided"
     ].join("\n");
   }
+  const quantity = String(fields.Quantity ?? "").trim();
+  const validQuantity = /^[1-9]\d*$/.test(quantity) && Number.isSafeInteger(Number(quantity));
   const ups = caseType === "UPS Lost Claim" || caseType === "UPS Damaged Claim";
   const codeCategory = CASE_CODE_CATEGORIES[caseType] || (ups && fields.customerResolution === "Replacement" ? "UPS" : "");
   const base = [
@@ -195,6 +197,7 @@ export function buildSmartCaseNote(fields = {}, agentInitials, orderCode = null)
     `Order ID: ${val("Order ID")}`,
     `Order Date: ${val("Order Date")}`,
     `SKU: ${val("SKU")}`,
+    ...(validQuantity ? [`Quantity: ${quantity}`] : []),
     `Issue: ${val("Issue")}`
   ];
   if (caseType === "Fraud / High Risk" && hasCaseAction(fields.Issue, "Flagged for Fraud")) {
@@ -223,7 +226,7 @@ export function buildSmartCaseNote(fields = {}, agentInitials, orderCode = null)
   }
   base.push(`Resolution: ${val("Resolution")}`);
   const known = new Set([
-    "caseType", "Order ID", "Order Date", "SKU", "Issue", "Tracking Number",
+    "caseType", "Order ID", "Order Date", "SKU", "Quantity", "Issue", "Tracking Number",
     "Claim Number", "Claim Status", "Action Taken", "customerResolution", "Resolution", "fraudReviewStatus", "returnOutcome", "returnEmailTemplate", "upsLostSubcategory", "selectedTemplate"
   ]);
   for (const [key, value] of Object.entries(fields)) {
