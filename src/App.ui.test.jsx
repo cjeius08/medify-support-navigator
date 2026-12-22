@@ -557,7 +557,7 @@ describe("preserved workspace workflows", () => {
     expect(JSON.parse(localStorage.getItem("medify-workdesk-claim-draft"))[0].orders[0].quantities["MA-112-B1"]).toBe(2);
     click("Copy Note", claim);
     await waitFor(() => expect(copyText.mock.calls.at(-1)[0]).toContain("Claim Type: Lost"));
-    await waitFor(() => expect(copyText.mock.calls.at(-1)[0]).toContain("Order Number: 1001\nTracking Number: 1Z111\nSKU:\nMA-112-B1 x2\nOrder Number: 1002\nTracking Number: 1Z222\nSKU:\nMA-112-W1 x1"));
+    await waitFor(() => expect(copyText.mock.calls.at(-1)[0]).toContain("Order Number: 1001\nSKU: MA-112-B1 x2\nTracking Number: 1Z111\nOrder Number: 1002\nSKU: MA-112-W1 x1\nTracking Number: 1Z222"));
   });
 
   it("adds, removes, saves and copies multiple Smart Case tracking numbers", async () => {
@@ -1312,11 +1312,11 @@ describe("preserved workspace workflows", () => {
   it("preserves separate UPS Claim tracker, invoice checkbox and saved templates in Smart Case Notes", async () => {
     await openApp(); const claim = tool("UPS Claim"), smart = tool("Smart Case Notes");
     change("Claim Number", "QA-CLAIM", claim);
-    change("Tracking Number", "1Z-TEST", claim);
+    change("Order 1 Tracking Number 1", "1Z-TEST", claim);
     change("Claim Status", "Package Search In Progress", claim);
     fireEvent.click(claim.getByLabelText("Uploaded Invoice"));
     click("Copy Note", claim);
-    await waitFor(() => expect(copyText.mock.calls.at(-1)[0]).toBe("Claim Number: QA-CLAIM\nClaim Type: Damaged\nTracking Number: 1Z-TEST\nClaim Status: Package Search In Progress\nUploaded Invoice\nJA"));
+    await waitFor(() => expect(copyText.mock.calls.at(-1)[0]).toBe("Claim Type: Damaged\nOrder Number: Not provided\nSKU: Not provided\nTracking Number: 1Z-TEST\nClaim Number: QA-CLAIM\nClaim Status: Package Search In Progress\nUploaded Invoice\nJA"));
     click("Reset", claim);
     expect(claim.getByLabelText("Uploaded Invoice").checked).toBe(false);
     change("Order ID", "QA-456", smart);

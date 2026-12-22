@@ -265,15 +265,12 @@ function ClaimCard({ claims, setClaims, text, copy, fold, toggle, onUse }) {
   const blankOrderEntry = () => ({ number: "", tracking: [""], SKU: "", quantities: {} });
   return <ToolCard id="tool-claim" title="UPS Claim" icon="truck" open={fold} onToggle={toggle} onUse={onUse}>
     <div>{claims.map((claim, index) => {
-      const orders = claim.orders?.length ? claim.orders : [blankOrderEntry()];
-      const setOrders = values => update(index, "orders", values);
+      const orders = claim.orders?.length ? claim.orders : [{ ...blankOrderEntry(), tracking: [claim["Tracking Number"] || ""] }];
+      const setOrders = values => setClaims(claims.map((c, i) => i === index ? { ...c, orders: values, "Tracking Number": "" } : c));
       const editOrder = (oi, patch) => setOrders(orders.map((order, i) => i === oi ? { ...order, ...patch } : order));
       return <div className="claim-entry" key={index}><b>Claim {index + 1}</b>
         <div className="field-layout claim-fields">
           <label>Claim type<select value={claim.type || "Damaged"} onChange={event => update(index, "type", event.target.value)}><option>Damaged</option><option>Lost</option></select></label>
-          <label>Claim Number<input aria-label="Claim Number" value={claim["Claim Number"]} onChange={event => update(index, "Claim Number", event.target.value)}/></label>
-          <label>Tracking Number<input value={claim["Tracking Number"] || ""} onChange={event => update(index, "Tracking Number", event.target.value)}/></label>
-          <label>Claim Status<select value={claim["Claim Status"]} onChange={event => update(index, "Claim Status", event.target.value)}>{CLAIM_STATUSES.map(status => <option key={status}>{status}</option>)}</select></label>
         </div>
         <div className="stack-fields unpadded">
           {orders.map((order, oi) => {
@@ -282,11 +279,6 @@ function ClaimCard({ claims, setClaims, text, copy, fold, toggle, onUse }) {
             const qty = sku => order.quantities?.[sku] || 1;
             return <fieldset className="form-group" key={oi}><legend>Order {oi + 1}</legend><div className="stack-fields unpadded">
               <label>{oi === 0 ? "Order Number" : `Order Number ${oi + 1}`}<input value={order.number || ""} onChange={event => editOrder(oi, { number: event.target.value })}/></label>
-              {tracking.map((value, ti) => <div className="stack-fields unpadded" key={ti}>
-                <label>{`Order ${oi + 1} Tracking Number ${ti + 1}`}<input value={value} onChange={event => editOrder(oi, { tracking: tracking.map((v, i) => i === ti ? event.target.value : v) })}/></label>
-                {ti > 0 && <button type="button" className="text-button" onClick={() => editOrder(oi, { tracking: tracking.filter((_, i) => i !== ti) })}>Remove tracking {ti + 1}</button>}
-              </div>)}
-              <button type="button" className="secondary-button" onClick={() => editOrder(oi, { tracking: [...tracking, ""] })}>+ Add Tracking Number</button>
               <SkuPicker label={`Order ${oi + 1} SKU`} multi hideChips value={order.SKU || ""} skus={MASTER_SKUS} onChange={value => editOrder(oi, { SKU: value, quantities: Object.fromEntries(value.split(",").map(s => s.trim()).filter(Boolean).map(s => [s, qty(s)])) })}/>
               {skus.map(sku => <div className="sku-chip filter-sku-chip" key={sku}><b>{sku}</b><span className="filter-row-actions">
                 <button type="button" aria-label={`Decrease order ${oi + 1} ${sku}`} disabled={qty(sku) <= 1} onClick={() => editOrder(oi, { quantities: { ...order.quantities, [sku]: qty(sku) - 1 } })}>−</button>
@@ -294,10 +286,19 @@ function ClaimCard({ claims, setClaims, text, copy, fold, toggle, onUse }) {
                 <button type="button" aria-label={`Increase order ${oi + 1} ${sku}`} onClick={() => editOrder(oi, { quantities: { ...order.quantities, [sku]: Math.min(Number.MAX_SAFE_INTEGER, qty(sku) + 1) } })}>+</button>
                 <button type="button" aria-label={`Remove order ${oi + 1} ${sku}`} onClick={() => editOrder(oi, { SKU: skus.filter(s => s !== sku).join(", "), quantities: Object.fromEntries(skus.filter(s => s !== sku).map(s => [s, qty(s)])) })}><Icon name="close" size={14}/></button>
               </span></div>)}
+              {tracking.map((value, ti) => <div className="stack-fields unpadded" key={ti}>
+                <label>{`Order ${oi + 1} Tracking Number ${ti + 1}`}<input value={value} onChange={event => editOrder(oi, { tracking: tracking.map((v, i) => i === ti ? event.target.value : v) })}/></label>
+                {ti > 0 && <button type="button" className="text-button" onClick={() => editOrder(oi, { tracking: tracking.filter((_, i) => i !== ti) })}>Remove tracking {ti + 1}</button>}
+              </div>)}
+              <button type="button" className="secondary-button" onClick={() => editOrder(oi, { tracking: [...tracking, ""] })}>+ Add Tracking Number</button>
               {orders.length > 1 && <button type="button" className="text-button" onClick={() => setOrders(orders.filter((_, i) => i !== oi))}>Remove Order {oi + 1}</button>}
             </div></fieldset>;
           })}
           <button type="button" className="outline-button" onClick={() => setOrders([...orders, blankOrderEntry()])}><Icon name="plus"/>Add Order Number</button>
+        </div>
+        <div className="field-layout claim-fields">
+          <label>Claim Number<input aria-label="Claim Number" value={claim["Claim Number"]} onChange={event => update(index, "Claim Number", event.target.value)}/></label>
+          <label>Claim Status<select value={claim["Claim Status"]} onChange={event => update(index, "Claim Status", event.target.value)}>{CLAIM_STATUSES.map(status => <option key={status}>{status}</option>)}</select></label>
         </div>
         <label className="invoice-check"><input type="checkbox" checked={claim.invoice} onChange={event => update(index, "invoice", event.target.checked)}/><span><Icon name="check"/>Uploaded Invoice</span></label>
         {claims.length > 1 && <button className="text-button" onClick={() => setClaims(claims.filter((_, i) => i !== index))}>Remove</button>}

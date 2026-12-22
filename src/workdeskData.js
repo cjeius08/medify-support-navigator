@@ -805,14 +805,19 @@ export function buildOrderNote(order, code, agentInitials) {
 }
 
 export function buildClaimNote(claim, agentInitials, number) {
+  const legacyTracking = String(claim["Tracking Number"] || "").trim();
+  const orders = (claim.orders || []).filter(order => String(order.number || "").trim() || String(order.SKU || "").trim() || (order.tracking || []).some(v => v.trim()));
+  const assigned = orders.flatMap(order => (order.tracking || []).map(v => v.trim()).filter(Boolean));
   return [
-    ...(number ? [`Claim ${number} — ${claim.type || "Damaged"}`] : []), `Claim Number: ${claim["Claim Number"] || "Not provided"}`, `Claim Type: ${claim.type === "Lost" ? "Lost" : "Damaged"}`, `Tracking Number: ${claim["Tracking Number"] || "Not provided"}`,
-    ...(claim.orders || []).filter(order => String(order.number || "").trim() || String(order.SKU || "").trim() || (order.tracking || []).some(v => v.trim())).flatMap(order => [
+    ...(number ? [`Claim ${number}`] : []),
+    `Claim Type: ${claim.type === "Lost" ? "Lost" : "Damaged"}`,
+    ...orders.flatMap((order, i) => [
       `Order Number: ${order.number || "Not provided"}`,
-      `Tracking Number: ${(order.tracking || []).map(v => v.trim()).filter(Boolean).join(", ") || "Not provided"}`,
-      "SKU:",
-      ...(String(order.SKU || "").split(",").map(s => s.trim()).filter(Boolean).map(s => `${s} x${order.quantities?.[s] || 1}`))
+      `SKU: ${String(order.SKU || "").split(",").map(s => s.trim()).filter(Boolean).map(s => `${s} x${order.quantities?.[s] || 1}`).join(", ") || "Not provided"}`,
+      `Tracking Number: ${[...new Set([...(order.tracking || []).map(v => v.trim()).filter(Boolean), ...(i === 0 && legacyTracking && !assigned.includes(legacyTracking) ? [legacyTracking] : [])])].join(", ") || "Not provided"}`
     ]),
+    ...(!orders.length ? [`Tracking Number: ${legacyTracking || "Not provided"}`] : []),
+    `Claim Number: ${claim["Claim Number"] || "Not provided"}`,
     `Claim Status: ${claim["Claim Status"] || "Not provided"}`, ...(claim.invoice ? ["Uploaded Invoice"] : []), agentInitials || "Not provided"
   ].join("\n");
 }
