@@ -545,6 +545,7 @@ describe("preserved workspace workflows", () => {
   it("groups UPS claim tracking and SKU quantities by order", async () => {
     await openApp();
     const claim = tool("UPS Claim");
+    change("Claim type", "Lost", claim);
     change("Order Number", "1001", claim);
     change("Order 1 Tracking Number 1", "1Z111", claim);
     change("Order 1 SKU", "MA-112", claim); click("Select MA-112-B1", claim);
@@ -555,6 +556,7 @@ describe("preserved workspace workflows", () => {
     change("Order 2 SKU", "MA-112", claim); click("Select MA-112-W1", claim);
     expect(JSON.parse(localStorage.getItem("medify-workdesk-claim-draft"))[0].orders[0].quantities["MA-112-B1"]).toBe(2);
     click("Copy Note", claim);
+    await waitFor(() => expect(copyText.mock.calls.at(-1)[0]).toContain("Claim Type: Lost"));
     await waitFor(() => expect(copyText.mock.calls.at(-1)[0]).toContain("Order Number: 1001\nTracking Number: 1Z111\nSKU:\nMA-112-B1 x2\nOrder Number: 1002\nTracking Number: 1Z222\nSKU:\nMA-112-W1 x1"));
   });
 
@@ -1314,7 +1316,7 @@ describe("preserved workspace workflows", () => {
     change("Claim Status", "Package Search In Progress", claim);
     fireEvent.click(claim.getByLabelText("Uploaded Invoice"));
     click("Copy Note", claim);
-    await waitFor(() => expect(copyText.mock.calls.at(-1)[0]).toBe("Claim Number: QA-CLAIM\nTracking Number: 1Z-TEST\nClaim Status: Package Search In Progress\nUploaded Invoice\nJA"));
+    await waitFor(() => expect(copyText.mock.calls.at(-1)[0]).toBe("Claim Number: QA-CLAIM\nClaim Type: Damaged\nTracking Number: 1Z-TEST\nClaim Status: Package Search In Progress\nUploaded Invoice\nJA"));
     click("Reset", claim);
     expect(claim.getByLabelText("Uploaded Invoice").checked).toBe(false);
     change("Order ID", "QA-456", smart);
