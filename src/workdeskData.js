@@ -226,7 +226,7 @@ export function buildSmartCaseNote(fields = {}, agentInitials, orderCode = null)
   }
   base.push(`Resolution: ${val("Resolution")}`);
   const known = new Set([
-    "caseType", "Order ID", "Order Date", "SKU", "Quantity", "Issue", "Tracking Number",
+    "caseType", "Order ID", "orderIdFields", "Order Date", "SKU", "Quantity", "Issue", "Tracking Number",
     "Claim Number", "Claim Status", "Action Taken", "customerResolution", "Resolution", "fraudReviewStatus", "returnOutcome", "returnEmailTemplate", "upsLostSubcategory", "selectedTemplate"
   ]);
   for (const [key, value] of Object.entries(fields)) {

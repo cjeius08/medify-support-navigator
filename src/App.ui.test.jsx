@@ -542,6 +542,25 @@ describe("preserved workspace workflows", () => {
     await waitFor(() => expect(copyText.mock.calls.at(-1)[0]).toBe("Filter Club Subscription\nFilter(s):\nMA-50R-2 x2 (Converted)\nMA-15R-1 x1 (Unchanged)\nReason: Variant Error\nOriginal Variant ID#:\nMA-50R-1: 43720696922179\nNew Variant ID#:\nMA-50R-2: 43720696987715\nMA-15R-1: 43720703475779\nAdditional Notes:\nConverted MA-50R-1 x1 to MA-50R-2 x2\nJA"));
   });
 
+  it("adds, removes, saves and copies multiple Smart Case order IDs", async () => {
+    await openApp();
+    const smart = tool("Smart Case Notes");
+    change("Order ID", "830732", smart);
+    click("+ Add Order ID", smart);
+    change("Order ID 2", "830733", smart);
+    click("+ Add Order ID", smart);
+    change("Order ID 3", "830734", smart);
+    click("Remove Order ID 2", smart);
+    expect(smart.getByLabelText("Order ID 2").value).toBe("830734");
+    expect(JSON.parse(localStorage.getItem("medify-workdesk-general-draft")).orderIdFields).toEqual(["830732", "830734"]);
+    click("Copy Note", smart);
+    await waitFor(() => expect(copyText.mock.calls.at(-1)[0]).toContain("Order ID: 830732, 830734\n"));
+    expect(copyText.mock.calls.at(-1)[0]).not.toContain("orderIdFields:");
+    click("Reset", smart);
+    expect(smart.getByLabelText("Order ID").value).toBe("");
+    expect(smart.queryByLabelText("Order ID 2")).toBeNull();
+  });
+
   it("copies and saves Smart Case quantity beneath SKU, and clears it on reset", async () => {
     await openApp();
     const smart = tool("Smart Case Notes");

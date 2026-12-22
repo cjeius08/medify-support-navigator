@@ -330,11 +330,19 @@ function SmartCaseCard({ general, setGeneral, order, setOrder, text, copy, fold,
       const rl = [next.Issue, next.Resolution].some(text => String(text || "").split("\n").some(line => line.trim() === "Sent RL for return"));
       if (!rl) delete next["Tracking Number"];
     }
-    if (field === "Order ID") setEditedEmail(null);
+    if (field === "Order ID") { delete next.orderIdFields; setEditedEmail(null); }
     if (["Customer Name", "Product Model", "Replacement Order ID", "Updated Shipping Address", "Action Taken", "Resolution"].includes(field)) setEditedWarrantyReply(null);
     setEditedReturnEmail(null);
     setEditedUpsEmail(null);
     setGeneral(next);
+  };
+  const orderIdFields = Array.isArray(general.orderIdFields) && general.orderIdFields.length
+    ? general.orderIdFields : [general["Order ID"] || ""];
+  const updateOrderIds = (values) => {
+    setGeneral({ ...general, orderIdFields: values, "Order ID": values.map(value => value.trim()).filter(Boolean).join(", ") });
+    setEditedEmail(null);
+    setEditedReturnEmail(null);
+    setEditedUpsEmail(null);
   };
   const selectCaseType = (nextType) => {
     if (nextType === caseType) return;
@@ -424,7 +432,13 @@ function SmartCaseCard({ general, setGeneral, order, setOrder, text, copy, fold,
         <label>Order Date<input value={general["Order Date"] || ""} onChange={(event) => update("Order Date", event.target.value)} placeholder="Enter order date"/></label>
         <label className="span-all">Status<select value={FRAUD_REVIEW_STATUSES.includes(general.fraudReviewStatus) ? general.fraudReviewStatus : "Under Review"} onChange={(event) => update("fraudReviewStatus", event.target.value)}>{FRAUD_REVIEW_STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}</select></label>
       </> : <>
-      {!fraudEmailType && <label style={{ alignSelf: "start" }}>Order ID<input value={general["Order ID"] || ""} onChange={(event) => update("Order ID", event.target.value)}/></label>}
+      {!fraudEmailType && <div className="stack-fields unpadded" style={{ alignSelf: "start" }}>
+        {orderIdFields.map((value, index) => <div key={index} className="stack-fields unpadded">
+          <label>{index === 0 ? "Order ID" : `Order ID ${index + 1}`}<input value={value} onChange={(event) => updateOrderIds(orderIdFields.map((id, i) => i === index ? event.target.value : id))}/></label>
+          {index > 0 && <button type="button" className="secondary-button" onClick={() => updateOrderIds(orderIdFields.filter((_, i) => i !== index))}>Remove Order ID {index + 1}</button>}
+        </div>)}
+        <button type="button" className="secondary-button" onClick={() => updateOrderIds([...orderIdFields, ""])}>+ Add Order ID</button>
+      </div>}
       <div className="stack-fields unpadded">
         <SkuPicker label="SKU" value={general.SKU || ""} onChange={(value) => update("SKU", value)} skus={MASTER_SKUS}/>
         <label>Quantity<input type="number" min="1" step="1" inputMode="numeric" placeholder="Optional total quantity" value={general.Quantity || ""} onChange={(event) => {
