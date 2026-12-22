@@ -542,6 +542,22 @@ describe("preserved workspace workflows", () => {
     await waitFor(() => expect(copyText.mock.calls.at(-1)[0]).toBe("Filter Club Subscription\nFilter(s):\nMA-50R-2 x2 (Converted)\nMA-15R-1 x1 (Unchanged)\nReason: Variant Error\nOriginal Variant ID#:\nMA-50R-1: 43720696922179\nNew Variant ID#:\nMA-50R-2: 43720696987715\nMA-15R-1: 43720703475779\nAdditional Notes:\nConverted MA-50R-1 x1 to MA-50R-2 x2\nJA"));
   });
 
+  it("groups UPS claim tracking and SKU quantities by order", async () => {
+    await openApp();
+    const claim = tool("UPS Claim");
+    change("Order Number", "1001", claim);
+    change("Order 1 Tracking Number 1", "1Z111", claim);
+    change("Order 1 SKU", "MA-112", claim); click("Select MA-112-B1", claim);
+    click("Increase order 1 MA-112-B1", claim);
+    click("Add Order Number", claim);
+    change("Order Number 2", "1002", claim);
+    change("Order 2 Tracking Number 1", "1Z222", claim);
+    change("Order 2 SKU", "MA-112", claim); click("Select MA-112-W1", claim);
+    expect(JSON.parse(localStorage.getItem("medify-workdesk-claim-draft"))[0].orders[0].quantities["MA-112-B1"]).toBe(2);
+    click("Copy Note", claim);
+    await waitFor(() => expect(copyText.mock.calls.at(-1)[0]).toContain("Order Number: 1001\nTracking Number: 1Z111\nSKU:\nMA-112-B1 x2\nOrder Number: 1002\nTracking Number: 1Z222\nSKU:\nMA-112-W1 x1"));
+  });
+
   it("adds, removes, saves and copies multiple Smart Case tracking numbers", async () => {
     await openApp();
     const smart = tool("Smart Case Notes");

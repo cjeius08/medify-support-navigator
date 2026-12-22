@@ -807,6 +807,12 @@ export function buildOrderNote(order, code, agentInitials) {
 export function buildClaimNote(claim, agentInitials, number) {
   return [
     ...(number ? [`Claim ${number} — ${claim.type || "Damaged"}`] : []), `Claim Number: ${claim["Claim Number"] || "Not provided"}`, `Tracking Number: ${claim["Tracking Number"] || "Not provided"}`,
+    ...(claim.orders || []).filter(order => String(order.number || "").trim() || String(order.SKU || "").trim() || (order.tracking || []).some(v => v.trim())).flatMap(order => [
+      `Order Number: ${order.number || "Not provided"}`,
+      `Tracking Number: ${(order.tracking || []).map(v => v.trim()).filter(Boolean).join(", ") || "Not provided"}`,
+      "SKU:",
+      ...(String(order.SKU || "").split(",").map(s => s.trim()).filter(Boolean).map(s => `${s} x${order.quantities?.[s] || 1}`))
+    ]),
     `Claim Status: ${claim["Claim Status"] || "Not provided"}`, ...(claim.invoice ? ["Uploaded Invoice"] : []), agentInitials || "Not provided"
   ].join("\n");
 }
