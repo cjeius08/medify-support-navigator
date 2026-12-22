@@ -290,11 +290,9 @@ function ClaimCard({ claims, setClaims, text, copy, fold, toggle, onUse }) {
                 <label>{`Order ${oi + 1} Tracking Number ${ti + 1}`}<input value={value} onChange={event => editOrder(oi, { tracking: tracking.map((v, i) => i === ti ? event.target.value : v) })}/></label>
                 {ti > 0 && <button type="button" className="text-button" onClick={() => editOrder(oi, { tracking: tracking.filter((_, i) => i !== ti) })}>Remove tracking {ti + 1}</button>}
               </div>)}
-              <button type="button" className="secondary-button" onClick={() => editOrder(oi, { tracking: [...tracking, ""] })}>+ Add Tracking Number</button>
               {orders.length > 1 && <button type="button" className="text-button" onClick={() => setOrders(orders.filter((_, i) => i !== oi))}>Remove Order {oi + 1}</button>}
             </div></fieldset>;
           })}
-          <button type="button" className="outline-button" onClick={() => setOrders([...orders, blankOrderEntry()])}><Icon name="plus"/>Add Order Number</button>
         </div>
         <div className="field-layout claim-fields">
           <label>Claim Number<input aria-label="Claim Number" value={claim["Claim Number"]} onChange={event => update(index, "Claim Number", event.target.value)}/></label>

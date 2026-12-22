@@ -542,22 +542,19 @@ describe("preserved workspace workflows", () => {
     await waitFor(() => expect(copyText.mock.calls.at(-1)[0]).toBe("Filter Club Subscription\nFilter(s):\nMA-50R-2 x2 (Converted)\nMA-15R-1 x1 (Unchanged)\nReason: Variant Error\nOriginal Variant ID#:\nMA-50R-1: 43720696922179\nNew Variant ID#:\nMA-50R-2: 43720696987715\nMA-15R-1: 43720703475779\nAdditional Notes:\nConverted MA-50R-1 x1 to MA-50R-2 x2\nJA"));
   });
 
-  it("groups UPS claim tracking and SKU quantities by order", async () => {
+  it("adds a separate UPS claim for another order", async () => {
     await openApp();
     const claim = tool("UPS Claim");
     change("Claim type", "Lost", claim);
     change("Order Number", "1001", claim);
     change("Order 1 Tracking Number 1", "1Z111", claim);
-    change("Order 1 SKU", "MA-112", claim); click("Select MA-112-B1", claim);
-    click("Increase order 1 MA-112-B1", claim);
-    click("Add Order Number", claim);
-    change("Order Number 2", "1002", claim);
-    change("Order 2 Tracking Number 1", "1Z222", claim);
-    change("Order 2 SKU", "MA-112", claim); click("Select MA-112-W1", claim);
-    expect(JSON.parse(localStorage.getItem("medify-workdesk-claim-draft"))[0].orders[0].quantities["MA-112-B1"]).toBe(2);
-    click("Copy Note", claim);
-    await waitFor(() => expect(copyText.mock.calls.at(-1)[0]).toContain("Claim Type: Lost"));
-    await waitFor(() => expect(copyText.mock.calls.at(-1)[0]).toContain("Order Number: 1001\nSKU: MA-112-B1 x2\nTracking Number: 1Z111\nOrder Number: 1002\nSKU: MA-112-W1 x1\nTracking Number: 1Z222"));
+    expect(claim.queryByRole("button", { name: /Add Order Number|Add Tracking Number/i })).toBeNull();
+    click("Add another claim", claim);
+    const orderInputs = claim.getAllByLabelText("Order Number");
+    expect(orderInputs).toHaveLength(2);
+    fireEvent.change(orderInputs[1], { target: { value: "1002" } });
+    fireEvent.change(claim.getAllByLabelText("Order 1 Tracking Number 1")[1], { target: { value: "1Z222" } });
+    expect(JSON.parse(localStorage.getItem("medify-workdesk-claim-draft")).map(c => c.orders[0].number)).toEqual(["1001", "1002"]);
   });
 
   it("adds, removes, saves and copies multiple Smart Case tracking numbers", async () => {
