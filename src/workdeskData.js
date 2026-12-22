@@ -196,8 +196,8 @@ export function buildSmartCaseNote(fields = {}, agentInitials, orderCode = null)
     `Case Type: ${caseType}`,
     `Order ID: ${val("Order ID")}`,
     `Order Date: ${val("Order Date")}`,
-    `SKU: ${val("SKU")}`,
-    ...(validQuantity ? [`Quantity: ${quantity}`] : []),
+    ...(fields.skuQuantities && String(fields.SKU || "").trim() ? ["SKU:", ...String(fields.SKU).split(",").map(sku => sku.trim()).filter(Boolean).map(sku => `${sku} x${fields.skuQuantities[sku] || 1}`)] : [`SKU: ${val("SKU")}`]),
+    ...(validQuantity && !fields.skuQuantities ? [`Quantity: ${quantity}`] : []),
     `Issue: ${val("Issue")}`
   ];
   if (caseType === "Fraud / High Risk" && hasCaseAction(fields.Issue, "Flagged for Fraud")) {
@@ -226,7 +226,7 @@ export function buildSmartCaseNote(fields = {}, agentInitials, orderCode = null)
   }
   base.push(`Resolution: ${val("Resolution")}`);
   const known = new Set([
-    "caseType", "Order ID", "orderIdFields", "Order Date", "SKU", "Quantity", "Issue", "Tracking Number",
+    "caseType", "Order ID", "orderIdFields", "Order Date", "SKU", "skuQuantities", "Quantity", "Issue", "Tracking Number",
     "Claim Number", "Claim Status", "Action Taken", "customerResolution", "Resolution", "fraudReviewStatus", "returnOutcome", "returnEmailTemplate", "upsLostSubcategory", "selectedTemplate"
   ]);
   for (const [key, value] of Object.entries(fields)) {

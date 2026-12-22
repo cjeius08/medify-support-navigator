@@ -561,22 +561,23 @@ describe("preserved workspace workflows", () => {
     expect(smart.queryByLabelText("Order ID 2")).toBeNull();
   });
 
-  it("copies and saves Smart Case quantity beneath SKU, and clears it on reset", async () => {
+  it("copies and saves individual Smart Case SKU quantities and clears them on reset", async () => {
     await openApp();
     const smart = tool("Smart Case Notes");
     change("SKU", "MA-112", smart); click("Select MA-112-B1", smart);
-    expect(smart.getByLabelText("Quantity").value).toBe("");
-    change("Quantity", "3", smart);
-    expect(smart.getByLabelText("Quantity").value).toBe("3");
-    change("Quantity", "-1", smart);
-    expect(smart.getByLabelText("Quantity").value).toBe("3");
-    expect(JSON.parse(localStorage.getItem("medify-workdesk-general-draft")).Quantity).toBe("3");
+    click("Increase MA-112-B1", smart); click("Increase MA-112-B1", smart);
+    change("SKU", "MA-112", smart); click("Select MA-112-W1", smart);
+    expect(smart.getByLabelText("MA-112-B1 quantity").textContent).toBe("3");
+    expect(smart.getByLabelText("MA-112-W1 quantity").textContent).toBe("1");
+    expect(JSON.parse(localStorage.getItem("medify-workdesk-general-draft")).skuQuantities).toEqual({"MA-112-B1": 3, "MA-112-W1": 1});
     click("Copy Note", smart);
-    await waitFor(() => expect(copyText.mock.calls.at(-1)[0]).toContain("SKU: MA-112-B1\nQuantity: 3\nIssue:"));
+    await waitFor(() => expect(copyText.mock.calls.at(-1)[0]).toContain("SKU:\nMA-112-B1 x3\nMA-112-W1 x1\nIssue:"));
+    click("Decrease MA-112-B1", smart);
+    click("Remove MA-112-W1", smart);
+    expect(smart.getByLabelText("MA-112-B1 quantity").textContent).toBe("2");
+    expect(smart.queryByLabelText("MA-112-W1 quantity")).toBeNull();
     click("Reset", smart);
-    expect(smart.getByLabelText("Quantity").value).toBe("");
-    click("Copy Note", smart);
-    await waitFor(() => expect(copyText.mock.calls.at(-1)[0]).not.toContain("Quantity:"));
+    expect(smart.queryByLabelText("MA-112-B1 quantity")).toBeNull();
   });
 
   it("uses one Smart Case Notes card for SKU, replacement code and specific quick inserts", async () => {

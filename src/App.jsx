@@ -15,12 +15,12 @@ const blankOrder = { ...BLANK_CASE, category: "Warranty Replacement", reason: "W
 const blankClaim = { "Claim Number": "", "Tracking Number": "", "Claim Status": "Claim Issued", type: "Damaged", invoice: false };
 
 function appendSku(value, sku, skus = []) { const current = value.split(",").map((item) => item.trim()).filter(Boolean); if (current.length === 1 && !skus.some((item) => item.toLowerCase() === current[0].toLowerCase())) return sku; return current.some((item) => item.toLowerCase() === sku.toLowerCase()) ? value : [...current, sku].join(", "); }
-function SkuPicker({ label = "SKU", value, onChange, onSelect, skus, placeholder = "Search SKU…", optionAction = "Select", multi = false, showSuggestionsOnFocus = false, continuousEntry = false }) {
+function SkuPicker({ label = "SKU", value, onChange, onSelect, skus, placeholder = "Search SKU…", optionAction = "Select", multi = false, showSuggestionsOnFocus = false, continuousEntry = false, hideChips = false }) {
   const [open, setOpen] = useState(false); const [query, setQuery] = useState(""); const picker = useRef(null); const input = useRef(null); const inputId = useId(); const resultsId = useId(); const isMulti = multi || label === "SKU"; const selected = isMulti ? value.split(",").map((item) => item.trim()).filter(Boolean) : []; const results = skus.filter((sku) => sku.toLowerCase().includes((isMulti ? query : value).toLowerCase()) && !selected.some((item) => item.toLowerCase() === sku.toLowerCase())).slice(0, 25); const hasQuery = Boolean(isMulti ? query : value); const showResults = open && (hasQuery || showSuggestionsOnFocus);
   useEffect(() => { const outside = (event) => { if (!picker.current?.contains(event.target)) setOpen(false); }; document.addEventListener("pointerdown", outside); return () => document.removeEventListener("pointerdown", outside); }, []);
   const select = (sku) => { onSelect ? onSelect(sku) : onChange(isMulti ? [...selected, sku].join(", ") : sku); setQuery(""); if (isMulti || continuousEntry) input.current?.focus({ preventScroll: true }); setOpen(false); };
   const remove = (sku) => onChange(selected.filter((item) => item.toLowerCase() !== sku.toLowerCase()).join(", "));
-  return <div className="sku-field"><label htmlFor={inputId}>{label}</label><div ref={picker} className="sku-picker">{isMulti && selected.length > 0 && <div className="sku-chips" aria-label={`Selected ${label}s`}>{selected.map((sku) => <div key={sku} className="sku-chip"><b>{sku}</b><button type="button" aria-label={`Remove ${sku}`} onClick={() => remove(sku)}><Icon name="close" size={14}/></button></div>)}</div>}<div className="input-with-icon"><Icon name="search"/><input ref={input} id={inputId} role="combobox" autoComplete="off" aria-autocomplete="list" aria-controls={resultsId} aria-expanded={Boolean(showResults)} value={isMulti ? query : value} onFocus={() => setOpen(true)} onChange={(event) => { isMulti ? setQuery(event.target.value) : onChange(event.target.value); setOpen(true); }} onKeyDown={(event) => {
+  return <div className="sku-field"><label htmlFor={inputId}>{label}</label><div ref={picker} className="sku-picker">{isMulti && !hideChips && selected.length > 0 && <div className="sku-chips" aria-label={`Selected ${label}s`}>{selected.map((sku) => <div key={sku} className="sku-chip"><b>{sku}</b><button type="button" aria-label={`Remove ${sku}`} onClick={() => remove(sku)}><Icon name="close" size={14}/></button></div>)}</div>}<div className="input-with-icon"><Icon name="search"/><input ref={input} id={inputId} role="combobox" autoComplete="off" aria-autocomplete="list" aria-controls={resultsId} aria-expanded={Boolean(showResults)} value={isMulti ? query : value} onFocus={() => setOpen(true)} onChange={(event) => { isMulti ? setQuery(event.target.value) : onChange(event.target.value); setOpen(true); }} onKeyDown={(event) => {
     if (event.key === "Escape") { setOpen(false); return; }
     if (!results.length || !(hasQuery || showSuggestionsOnFocus)) return;
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
@@ -344,6 +344,15 @@ function SmartCaseCard({ general, setGeneral, order, setOrder, text, copy, fold,
     setEditedReturnEmail(null);
     setEditedUpsEmail(null);
   };
+  const selectedSkus = String(general.SKU || "").split(",").map(sku => sku.trim()).filter(Boolean);
+  const skuQuantity = sku => general.skuQuantities?.[sku] || (selectedSkus.length === 1 && Number(general.Quantity) > 0 ? Number(general.Quantity) : 1);
+  const updateSkus = (value, changedSku, delta = 0) => {
+    const skus = value.split(",").map(sku => sku.trim()).filter(Boolean);
+    const quantities = Object.fromEntries(skus.map(sku => [sku, Math.max(1, Math.min(Number.MAX_SAFE_INTEGER, skuQuantity(sku) + (sku === changedSku ? delta : 0)))]));
+    setGeneral({ ...general, SKU: skus.join(", "), Quantity: "", skuQuantities: quantities });
+    setEditedReturnEmail(null);
+    setEditedUpsEmail(null);
+  };
   const selectCaseType = (nextType) => {
     if (nextType === caseType) return;
     const next = { ...general, caseType: nextType, Issue: "", Resolution: "", "Action Taken": "", customerResolution: "", selectedTemplate: "" };
@@ -440,11 +449,20 @@ function SmartCaseCard({ general, setGeneral, order, setOrder, text, copy, fold,
         <button type="button" className="secondary-button" onClick={() => updateOrderIds([...orderIdFields, ""])}>+ Add Order ID</button>
       </div>}
       <div className="stack-fields unpadded">
-        <SkuPicker label="SKU" value={general.SKU || ""} onChange={(value) => update("SKU", value)} skus={MASTER_SKUS}/>
-        <label>Quantity<input type="number" min="1" step="1" inputMode="numeric" placeholder="Optional total quantity" value={general.Quantity || ""} onChange={(event) => {
-          const value = event.target.value;
-          if (value === "" || (/^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value)))) update("Quantity", value);
-        }}/></label>
+        <SkuPicker label="SKU" value={general.SKU || ""} onChange={value => updateSkus(value)} skus={MASTER_SKUS} hideChips/>
+        {selectedSkus.length > 0 && <div className="filter-selection-list" aria-label="Selected SKU quantities">
+          {selectedSkus.map(sku => <div className="filter-selection" key={sku}>
+            <div className="sku-chip filter-sku-chip">
+              <span className="filter-sku-details"><b>{sku}</b></span>
+              <span className="filter-row-actions">
+                <button type="button" aria-label={`Decrease ${sku}`} disabled={skuQuantity(sku) <= 1} onClick={() => updateSkus(general.SKU, sku, -1)}>−</button>
+                <output aria-label={`${sku} quantity`}>{skuQuantity(sku)}</output>
+                <button type="button" aria-label={`Increase ${sku}`} onClick={() => updateSkus(general.SKU, sku, 1)}>+</button>
+                <button type="button" aria-label={`Remove ${sku}`} onClick={() => updateSkus(selectedSkus.filter(item => item !== sku).join(", "))}><Icon name="close" size={14}/></button>
+              </span>
+            </div>
+          </div>)}
+        </div>}
       </div>
       <SmartCaseExtraFields key={`${caseType}:${general.selectedTemplate || ""}:extras`} orderDate={general["Order Date"] || ""} claimNumber={general["Claim Number"] || ""} isUps={isUps} onChange={update}/>
       {isUpsLost && <label className="span-all">UPS Lost Subcategory (optional)<select value={UPS_LOST_SUBCATEGORIES.includes(general.upsLostSubcategory) ? general.upsLostSubcategory : ""} onChange={(event) => update("upsLostSubcategory", event.target.value)}><option value="">No subcategory selected</option>{UPS_LOST_SUBCATEGORIES.map((subcategory) => <option key={subcategory} value={subcategory}>{subcategory}</option>)}</select></label>}
