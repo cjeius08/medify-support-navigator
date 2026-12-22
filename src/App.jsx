@@ -328,7 +328,7 @@ function SmartCaseCard({ general, setGeneral, order, setOrder, text, copy, fold,
     }
     if ((field === "Issue" || field === "Resolution") && !isUps) {
       const rl = [next.Issue, next.Resolution].some(text => String(text || "").split("\n").some(line => line.trim() === "Sent RL for return"));
-      if (!rl) delete next["Tracking Number"];
+      if (!rl) { delete next["Tracking Number"]; delete next.trackingNumberFields; }
     }
     if (field === "Order ID") { delete next.orderIdFields; setEditedEmail(null); }
     if (["Customer Name", "Product Model", "Replacement Order ID", "Updated Shipping Address", "Action Taken", "Resolution"].includes(field)) setEditedWarrantyReply(null);
@@ -341,6 +341,13 @@ function SmartCaseCard({ general, setGeneral, order, setOrder, text, copy, fold,
   const updateOrderIds = (values) => {
     setGeneral({ ...general, orderIdFields: values, "Order ID": values.map(value => value.trim()).filter(Boolean).join(", ") });
     setEditedEmail(null);
+    setEditedReturnEmail(null);
+    setEditedUpsEmail(null);
+  };
+  const trackingNumberFields = Array.isArray(general.trackingNumberFields) && general.trackingNumberFields.length
+    ? general.trackingNumberFields : [general["Tracking Number"] || ""];
+  const updateTrackingNumbers = values => {
+    setGeneral({ ...general, trackingNumberFields: values, "Tracking Number": values.map(value => value.trim()).filter(Boolean).join(", ") });
     setEditedReturnEmail(null);
     setEditedUpsEmail(null);
   };
@@ -359,6 +366,7 @@ function SmartCaseCard({ general, setGeneral, order, setOrder, text, copy, fold,
     delete next["Claim Number"];
     delete next["Claim Status"];
     delete next["Tracking Number"];
+    delete next.trackingNumberFields;
     delete next.fraudReviewStatus;
     delete next.returnOutcome;
     delete next.returnEmailTemplate;
@@ -401,7 +409,7 @@ function SmartCaseCard({ general, setGeneral, order, setOrder, text, copy, fold,
     if (!["Warranty Replacement", "UPS Lost Claim", "UPS Damaged Claim"].includes(targetType)) delete next["Replacement Order ID"];
     if (targetType === "UPS Lost Claim" || targetType === "UPS Damaged Claim") next["Replacement Order ID"] = "";
     const rl = [next.Issue, next.Resolution].some(text => String(text || "").split("\n").some(line => line.trim() === "Sent RL for return"));
-    if (!rl) delete next["Tracking Number"];
+    if (!rl) { delete next["Tracking Number"]; delete next.trackingNumberFields; }
     setGeneral(next);
     if (CASE_CODE_CATEGORIES[targetType]) {
       const category = CASE_CODE_CATEGORIES[targetType];
@@ -483,7 +491,13 @@ function SmartCaseCard({ general, setGeneral, order, setOrder, text, copy, fold,
       {isWarranty && <>
         <SmartCaseEntryField key={`${caseType}:${general.selectedTemplate || ""}:warranty-action`} label="Action Taken" value={general["Action Taken"] || ""} onChange={(value) => update("Action Taken", value)} snippets={snippets.actions} placeholder="Record only the steps actually completed…"/>
       </>}
-      {showTracking && <label>Tracking Number<input value={general["Tracking Number"] || ""} onChange={(event) => update("Tracking Number", event.target.value)} placeholder="Enter tracking number"/></label>}
+      {showTracking && <div className="stack-fields unpadded">
+        {trackingNumberFields.map((value, index) => <div key={index} className="stack-fields unpadded">
+          <label>{index === 0 ? "Tracking Number" : `Tracking Number ${index + 1}`}<input value={value} onChange={event => updateTrackingNumbers(trackingNumberFields.map((number, i) => i === index ? event.target.value : number))} placeholder="Enter tracking number"/></label>
+          {index > 0 && <button type="button" className="secondary-button" onClick={() => updateTrackingNumbers(trackingNumberFields.filter((_, i) => i !== index))}>Remove Tracking Number {index + 1}</button>}
+        </div>)}
+        <button type="button" className="secondary-button" onClick={() => updateTrackingNumbers([...trackingNumberFields, ""])}>+ Add Tracking Number</button>
+      </div>}
       {isUps && <>
         <label>Claim Status<select value={general["Claim Status"] || ""} onChange={(event) => update("Claim Status", event.target.value)}><option value="">Not specified</option>{CLAIM_STATUSES.map(status=><option key={status}>{status}</option>)}</select></label>
         <SmartCaseEntryField key={`${caseType}:${general.selectedTemplate || ""}:ups-action`} label="Action Taken" value={general["Action Taken"] || ""} onChange={(value) => update("Action Taken", value)} snippets={snippets.actions} rows={2} placeholder="Record what actually happened…"/>

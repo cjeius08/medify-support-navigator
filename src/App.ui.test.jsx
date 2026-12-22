@@ -542,6 +542,24 @@ describe("preserved workspace workflows", () => {
     await waitFor(() => expect(copyText.mock.calls.at(-1)[0]).toBe("Filter Club Subscription\nFilter(s):\nMA-50R-2 x2 (Converted)\nMA-15R-1 x1 (Unchanged)\nReason: Variant Error\nOriginal Variant ID#:\nMA-50R-1: 43720696922179\nNew Variant ID#:\nMA-50R-2: 43720696987715\nMA-15R-1: 43720703475779\nAdditional Notes:\nConverted MA-50R-1 x1 to MA-50R-2 x2\nJA"));
   });
 
+  it("adds, removes, saves and copies multiple Smart Case tracking numbers", async () => {
+    await openApp();
+    const smart = tool("Smart Case Notes");
+    change("Case Type", "UPS Lost Claim", smart);
+    change("Tracking Number", "1Z111", smart);
+    click("+ Add Tracking Number", smart);
+    change("Tracking Number 2", "1Z222", smart);
+    expect(JSON.parse(localStorage.getItem("medify-workdesk-general-draft")).trackingNumberFields).toEqual(["1Z111", "1Z222"]);
+    click("Copy Note", smart);
+    await waitFor(() => expect(copyText.mock.calls.at(-1)[0]).toContain("Tracking Number: 1Z111, 1Z222"));
+    expect(copyText.mock.calls.at(-1)[0]).not.toContain("trackingNumberFields:");
+    click("Remove Tracking Number 2", smart);
+    expect(smart.queryByLabelText("Tracking Number 2")).toBeNull();
+    click("Reset", smart);
+    change("Case Type", "UPS Lost Claim", smart);
+    expect(smart.getByLabelText("Tracking Number").value).toBe("");
+  });
+
   it("adds, removes, saves and copies multiple Smart Case order IDs", async () => {
     await openApp();
     const smart = tool("Smart Case Notes");
