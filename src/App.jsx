@@ -437,7 +437,7 @@ function SmartCaseCard({ general, setGeneral, order, setOrder, text, copy, fold,
       ? "Fraud / High Risk"
       : name === "UPS Lost" ? "UPS Lost Claim"
       : name === "UPS Damaged" ? "UPS Damaged Claim"
-      : name === "Return / Refund" || name === "Wrong Filter Return" || name === "Order Returned – Processed Refund" || name === "RTSed"
+      : name === "Return / Refund" || name === "Wrong Filter Return" || name === "Incorrect Filter Received" || name === "Order Returned – Processed Refund" || name === "RTSed"
         ? "Return / Refund"
         : name === "Warranty Photo Request" || name === "Warranty Replacement Reply"
           ? "Warranty Replacement"

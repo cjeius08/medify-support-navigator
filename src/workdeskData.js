@@ -557,6 +557,7 @@ export const EMAIL_TEMPLATES = {
   "Delivered — Not Received": { Issue: "Delivered — Not Received", Resolution: "" },
   "Warranty Photo Request": { Issue: "Warranty photo request", Resolution: "Photos requested for warranty review." },
   "Cancellation Confirmation": { Issue: "Cancellation request", Resolution: "Cancellation confirmed." },
+  "Incorrect Filter Received": { Issue: "Wrong Filter Received", Resolution: "" },
   "Wrong Filter Return": { Issue: "Wrong filter received", Resolution: "Return instructions provided." },
   "Address Update": { Issue: "Address update", Resolution: "Address updated." },
   "Subscription Cancellation": { Issue: "Subscription cancellation", Resolution: "Subscription cancellation processed." }
