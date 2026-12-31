@@ -1313,7 +1313,7 @@ describe("preserved workspace workflows", () => {
     change("Claim Status", "Package Search In Progress", claim);
     fireEvent.click(claim.getByLabelText("Uploaded Invoice"));
     click("Copy Note", claim);
-    await waitFor(() => expect(copyText.mock.calls.at(-1)[0]).toBe("Claim Type: Damaged\nOrder Number: Not provided\nSKU: Not provided\nTracking Number: 1Z-TEST\nClaim Number: QA-CLAIM\nClaim Status: Package Search In Progress\nUploaded Invoice\nJA"));
+    await waitFor(() => expect(copyText.mock.calls.at(-1)[0]).toBe("Claim Type: Damaged\nOrder Number: N/A\nSKU: N/A\nTracking Number: 1Z-TEST\nClaim Number: QA-CLAIM\nClaim Status: Package Search In Progress\nUploaded Invoice\nJA"));
     click("Reset", claim);
     expect(claim.getByLabelText("Uploaded Invoice").checked).toBe(false);
     change("Order ID", "QA-456", smart);
@@ -1321,7 +1321,7 @@ describe("preserved workspace workflows", () => {
     expect(smart.getByLabelText("Issue").value).toBe("Warranty photo request");
     change("Resolution", "Requested a clear photo", smart);
     click("Copy Note", smart);
-    await waitFor(() => expect(copyText.mock.calls.at(-1)[0]).toContain("Order ID: QA-456\nOrder Date: Not provided\nSKU: Not provided\nIssue: Warranty photo request"));
+    await waitFor(() => expect(copyText.mock.calls.at(-1)[0]).toContain("Order ID: QA-456\nOrder Date: N/A\nSKU: N/A\nIssue: Warranty photo request"));
     expect(copyText.mock.calls.at(-1)[0]).toContain("Resolution: Requested a clear photo\nJA");
     click("Reset", smart);
     expect(smart.getByLabelText("Issue").value).toBe("");

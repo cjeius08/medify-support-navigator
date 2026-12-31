@@ -317,7 +317,7 @@ describe("WorkDesk helpers", () => {
     expect(note).not.toContain("Old issue");
     expect(note).not.toContain("Old resolution");
     const blank = buildSmartCaseNote({ caseType: "Flagged for Fraud Review" }, "JA");
-    expect(blank).toContain("Order Number: Not provided\nOrder Date: Not provided\nStatus: Under Review");
+    expect(blank).toContain("Order Number: N/A\nOrder Date: N/A\nStatus: Under Review");
 
     for (const status of ["Passed", "Failed"]) {
       const updated = buildSmartCaseNote({ caseType: "Flagged for Fraud Review", "Order ID": "811370", "Order Date": "2026-10-17", fraudReviewStatus: status }, "JA");
@@ -337,7 +337,7 @@ describe("WorkDesk helpers", () => {
       Resolution: ""
     };
     const note = buildSmartCaseNote(base, "JA");
-    expect(note).toContain("Issue: Flagged for Fraud\nStatus: Under Review\nResolution: Not provided");
+    expect(note).toContain("Issue: Flagged for Fraud\nStatus: Under Review\nResolution: N/A");
     expect(note).not.toContain("fraudReviewStatus:");
     for (const status of ["Under Review", "Passed", "Failed"]) {
       expect(buildSmartCaseNote({ ...base, fraudReviewStatus: status }, "JA"))
@@ -458,7 +458,7 @@ describe("WorkDesk helpers", () => {
       customerResolution: "Replacement", Resolution: "Processed replacement"
     }, "JA", ["UPS | Lost | XXXXXX", "Tracking Shows No Movement"]);
     expect(note).toBe([
-      "Case Type: UPS Lost Claim", "Order ID: QA-UPS", "Order Date: Not provided",
+      "Case Type: UPS Lost Claim", "Order ID: QA-UPS", "Order Date: N/A",
       "SKU: MA-50-W1", "Issue: Lost", "Tracking Number: 1ZTEST", "Claim Number: CLM-22",
       "Claim Status: Package Search In Progress", "Action Taken: Filed UPS Lost Claim",
       "Customer Resolution: Replacement", "Category: UPS",
@@ -705,9 +705,9 @@ describe("WorkDesk helpers", () => {
   it("always copies call fields in the fixed support-note order", () => {
     const text = buildCallNote({ "ACTION TAKEN": "Updated subscription", "Spoke With": "Shirley", "Agent Initials": "JA" }, "JA");
     expect(text).toBe([
-      "Spoke With: Shirley", "Name on the Account: Not provided", "Order Num: Not provided", "Email Address: Not provided",
-      "Contact #: Not provided", "Reason for Calling: Not provided", "ACTION TAKEN: Updated subscription",
-      "Offered FC/Cross Sell: Not provided", "AC Call ID: Not provided", "JA"
+      "Spoke With: Shirley", "Name on the Account: N/A", "Order Num: N/A", "Email Address: N/A",
+      "Contact #: N/A", "Reason for Calling: N/A", "ACTION TAKEN: Updated subscription",
+      "Offered FC/Cross Sell: N/A", "AC Call ID: N/A", "JA"
     ].join("\n"));
   });
 });

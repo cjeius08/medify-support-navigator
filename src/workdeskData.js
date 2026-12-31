@@ -178,14 +178,14 @@ export function caseQuickOptions(caseType = "General Inquiry", customerResolutio
 
 export function buildSmartCaseNote(fields = {}, agentInitials, orderCode = null) {
   const caseType = CASE_TYPES.includes(fields.caseType) ? fields.caseType : "General Inquiry";
-  const val = (key) => fields[key] || "Not provided";
+  const val = (key) => fields[key] || "N/A";
   if (caseType === "Flagged for Fraud Review") {
     return [
       "Case Type: Flagged for Fraud Review",
       `Order Number: ${val("Order ID")}`,
       `Order Date: ${val("Order Date")}`,
       `Status: ${FRAUD_REVIEW_STATUSES.includes(fields.fraudReviewStatus) ? fields.fraudReviewStatus : "Under Review"}`,
-      agentInitials || "Not provided"
+      agentInitials || "N/A"
     ].join("\n");
   }
   const quantity = String(fields.Quantity ?? "").trim();
@@ -205,7 +205,7 @@ export function buildSmartCaseNote(fields = {}, agentInitials, orderCode = null)
   }
   const tracking = String(fields["Tracking Number"] || "").trim();
   if (tracking || String(fields.Issue || "").split("\n").some(line => line.trim() === "Sent RL for return") || ups) {
-    base.push(`Tracking Number: ${tracking || "Not provided"}`);
+    base.push(`Tracking Number: ${tracking || "N/A"}`);
   }
   if (ups) {
     if (String(fields["Claim Number"] || "").trim()) base.push(`Claim Number: ${fields["Claim Number"]}`);
@@ -232,7 +232,7 @@ export function buildSmartCaseNote(fields = {}, agentInitials, orderCode = null)
   for (const [key, value] of Object.entries(fields)) {
     if (!known.has(key) && String(value || "").trim()) base.push(`${key}: ${value}`);
   }
-  return [...base, agentInitials || "Not provided"].join("\n");
+  return [...base, agentInitials || "N/A"].join("\n");
 }
 
 
@@ -663,8 +663,8 @@ export function buildNote(fields = {}, agentInitials) {
   const known = new Set(withTracking);
   const extras = Object.keys(fields).filter((key) => !known.has(key));
   return [...withTracking, ...extras]
-    .map((key) => `${key}: ${fields[key] || "Not provided"}`)
-    .concat(agentInitials || "Not provided")
+    .map((key) => `${key}: ${fields[key] || "N/A"}`)
+    .concat(agentInitials || "N/A")
     .join("\n");
 }
 
@@ -673,7 +673,7 @@ export function buildCallNote(fields = {}, agentInitials) {
     "Spoke With", "Name on the Account", "Order Num", "Email Address", "Contact #",
     "Reason for Calling", "ACTION TAKEN", "Offered FC/Cross Sell", "AC Call ID"
   ];
-  return [...orderedFields.map((key) => `${key}: ${fields[key] || "Not provided"}`), agentInitials || "Not provided"].join("\n");
+  return [...orderedFields.map((key) => `${key}: ${fields[key] || "N/A"}`), agentInitials || "N/A"].join("\n");
 }
 
 export function filterConversionDetails(filter = {}) {
@@ -730,16 +730,16 @@ export function buildFilterNote(filter = {}, agentInitials, variantIds = FILTER_
       "Filter Club Subscription",
       "Action: " + action,
       ...(needsDates ? [
-        "From Charge Date: " + (filter.fromDate || "Not provided"),
-        "To Charge Date: " + (filter.toDate || "Not provided")
+        "From Charge Date: " + (filter.fromDate || "N/A"),
+        "To Charge Date: " + (filter.toDate || "N/A")
       ] : []),
       ...(isAdded ? [
         "Added Filter SKU(s):",
-        ...(addedRows.length ? addedRows.map(([sku, quantity]) => sku + " x" + Math.floor(Number(quantity))) : ["Not provided"]),
+        ...(addedRows.length ? addedRows.map(([sku, quantity]) => sku + " x" + Math.floor(Number(quantity))) : ["N/A"]),
         ...variantLines
       ] : []),
       ...(manualNotes ? ["Additional Notes: " + manualNotes] : []),
-      agentInitials || "Not provided"
+      agentInitials || "N/A"
     ].join("\n");
   }
   const effective = effectiveFilterRows(filter);
@@ -780,11 +780,11 @@ export function buildFilterNote(filter = {}, agentInitials, variantIds = FILTER_
     "Filter(s):",
     ...(effective.length
       ? effective.map(({ sku, quantity, status }) => `${sku} x${quantity}${converted ? ` (${status})` : ""}`)
-      : ["Not provided"]),
-    `Reason: ${filter.reason || "Not provided"}`,
+      : ["N/A"]),
+    `Reason: ${filter.reason || "N/A"}`,
     ...variantLines,
     ...additionalLines,
-    agentInitials || "Not provided"
+    agentInitials || "N/A"
   ].join("\n");
 }
 
@@ -799,8 +799,8 @@ export function replacementCode(category, reasonCode, orderId) {
 export function buildOrderNote(order, code, agentInitials) {
   const displayCode = (code?.[0] || "").replaceAll("XXXXXX", order["Order ID"] || "XXXXXX");
   return [
-    ...CASE_FIELDS.map((field) => `${field}: ${order[field] || "Not provided"}`), `Category: ${order.category || "Not provided"}`,
-    `Reason Code: ${displayCode || "Not provided"}`, `Description: ${code?.[1] || "Not provided"}`, agentInitials || "Not provided"
+    ...CASE_FIELDS.map((field) => `${field}: ${order[field] || "N/A"}`), `Category: ${order.category || "N/A"}`,
+    `Reason Code: ${displayCode || "N/A"}`, `Description: ${code?.[1] || "N/A"}`, agentInitials || "N/A"
   ].join("\n");
 }
 
@@ -812,13 +812,13 @@ export function buildClaimNote(claim, agentInitials, number) {
     ...(number ? [`Claim ${number}`] : []),
     `Claim Type: ${claim.type === "Lost" ? "Lost" : "Damaged"}`,
     ...orders.flatMap((order, i) => [
-      `Order Number: ${order.number || "Not provided"}`,
-      `SKU: ${String(order.SKU || "").split(",").map(s => s.trim()).filter(Boolean).map(s => `${s} x${order.quantities?.[s] || 1}`).join(", ") || "Not provided"}`,
-      `Tracking Number: ${[...new Set([...(order.tracking || []).map(v => v.trim()).filter(Boolean), ...(i === 0 && legacyTracking && !assigned.includes(legacyTracking) ? [legacyTracking] : [])])].join(", ") || "Not provided"}`
+      `Order Number: ${order.number || "N/A"}`,
+      `SKU: ${String(order.SKU || "").split(",").map(s => s.trim()).filter(Boolean).map(s => `${s} x${order.quantities?.[s] || 1}`).join(", ") || "N/A"}`,
+      `Tracking Number: ${[...new Set([...(order.tracking || []).map(v => v.trim()).filter(Boolean), ...(i === 0 && legacyTracking && !assigned.includes(legacyTracking) ? [legacyTracking] : [])])].join(", ") || "N/A"}`
     ]),
-    ...(!orders.length ? [`Tracking Number: ${legacyTracking || "Not provided"}`] : []),
-    `Claim Number: ${claim["Claim Number"] || "Not provided"}`,
-    `Claim Status: ${claim["Claim Status"] || "Not provided"}`, ...(claim.invoice ? ["Uploaded Invoice"] : []), agentInitials || "Not provided"
+    ...(!orders.length ? [`Tracking Number: ${legacyTracking || "N/A"}`] : []),
+    `Claim Number: ${claim["Claim Number"] || "N/A"}`,
+    `Claim Status: ${claim["Claim Status"] || "N/A"}`, ...(claim.invoice ? ["Uploaded Invoice"] : []), agentInitials || "N/A"
   ].join("\n");
 }
 
